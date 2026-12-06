@@ -9,7 +9,7 @@ from database import get_session
 from dependencies import get_current_user
 from models.user import User
 from schemas.guardrail import GuardrailRequest, GuardrailResult
-from services.connection import NoConnectionError, resolve
+from services.connection import NoConnectionError, failure_detail, resolve
 from services.guardrail import classify
 
 router = APIRouter(prefix="/guardrail", tags=["guardrail"])
@@ -35,5 +35,5 @@ def check(
     except Exception as exc:
         logger.error("[guardrail]: AI provider request failed: %s", exc)
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"AI provider request failed: {exc}"
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=failure_detail(connection, exc)
         ) from exc

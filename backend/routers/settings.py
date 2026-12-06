@@ -21,7 +21,7 @@ from schemas.settings import (
     ProviderResponse,
     TestConnectionResponse,
 )
-from services.connection import NoConnectionError, deserialize, resolve, serialize
+from services.connection import PROVIDED, NoConnectionError, deserialize, resolve, serialize
 from services.llm import complete_json, describe_json_mode
 from services.providers import PROVIDERS, qualify
 
@@ -161,6 +161,14 @@ def clear_my_connection(
     return ConnectionResponse(configured=False)
 
 
+def _refuse_when_provided() -> None:
+    if PROVIDED is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="AI comes with this instance, so there's nothing to set here.",
+        )
+
+
 @router.get("/instance-connection", response_model=ConnectionResponse)
 def get_instance_connection(
     _: User = Depends(require_admin),
@@ -179,6 +187,7 @@ def set_instance_connection(
     session: Session = Depends(get_session),
 ) -> ConnectionResponse:
     logger.info("[settings]: set instance connection, provider=%s", body.provider)
+    _refuse_when_provided()
     instance = session.get(InstanceConfig, INSTANCE_ID)
     if instance is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Instance not configured")
@@ -194,6 +203,7 @@ def clear_instance_connection(
     session: Session = Depends(get_session),
 ) -> ConnectionResponse:
     logger.info("[settings]: clearing instance connection")
+    _refuse_when_provided()
     instance = session.get(InstanceConfig, INSTANCE_ID)
     if instance is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Instance not configured")
@@ -210,7 +220,7 @@ def _credentials_for_test(
     connection without making the user paste the key again. Only the one that
     scope owns, so nobody can spend a key they cannot see."""
     instance = session.get(InstanceConfig, INSTANCE_ID)
-    if user.role == UserRole.admin:
+    if user.role == UserRole.admin and PROVIDED is None:
         blob = instance.default_connection if instance else None
     else:
         blob = user.connection
@@ -284,4 +294,6 @@ def ai_status(
     except NoConnectionError:
         logger.info("[settings]: ai-status not ready for user %s", user.id)
         return AiStatusResponse(ready=False)
+    if connection.provided:
+        return AiStatusResponse(ready=True)
     return AiStatusResponse(ready=True, provider=connection.provider, model=connection.model)

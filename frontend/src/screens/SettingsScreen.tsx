@@ -9,7 +9,7 @@ import { apiFetch, errMsg } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { LEARNING_STYLES, styleOf } from "../lib/learningStyle";
 import type { LearningStyle } from "../lib/learningStyle";
-import { passwordsAllowed, useSso } from "../lib/sso";
+import { aiProvided, passwordsAllowed, ssoSettled, useSso } from "../lib/sso";
 
 type Tab = "learning-style" | "api-key" | "account";
 
@@ -159,8 +159,17 @@ export default function SettingsScreen() {
             </div>
           )}
 
-          {tab === "api-key" && (
-            <ProviderForm scope={user?.role === "admin" ? "instance" : "user"} />
+          {tab === "api-key" && aiProvided(sso) && (
+            <div className="card settings-section">
+              <h2 className="settings-section-title">AI comes with this instance</h2>
+              <p className="settings-section-desc">
+                Courses, quizzes and feedback are ready to go. To use your own provider instead, add it below.
+              </p>
+            </div>
+          )}
+
+          {tab === "api-key" && ssoSettled(sso) && (
+            <ProviderForm scope={user?.role === "admin" && aiProvided(sso) === false ? "instance" : "user"} />
           )}
 
           {tab === "account" && (

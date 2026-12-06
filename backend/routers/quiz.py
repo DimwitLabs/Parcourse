@@ -15,7 +15,7 @@ from models.quiz_attempt import QuizAttempt
 from models.user import User
 from schemas.course import CourseResponse
 from schemas.quiz import QuizAttemptSummary, QuizResultResponse, QuizSubmitRequest
-from services.connection import NoConnectionError, resolve
+from services.connection import NoConnectionError, failure_detail, resolve
 from services.quiz import score_submission
 
 router = APIRouter(prefix="/quiz", tags=["quiz"])
@@ -51,7 +51,7 @@ def score_quiz(
     except Exception as exc:
         logger.error("[quiz]: AI scoring failed for course_id=%s: %s", body.course_id, exc)
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"AI provider request failed: {exc}"
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=failure_detail(connection, exc)
         ) from exc
 
     logger.info("[quiz]: scored course_id=%s, score=%s/%s (%.1f%%)", body.course_id, result.total_score, result.max_score, result.percentage)

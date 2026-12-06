@@ -9,7 +9,7 @@ import { toast } from "../components/Toast";
 import { PASSWORD_RULE, generatePassword, passwordError } from "../lib/password";
 import { apiFetch, errMsg } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { passwordsAllowed, providerEnabled, providerName, ssoSettled, useSso } from "../lib/sso";
+import { aiProvided, passwordsAllowed, providerEnabled, providerName, ssoSettled, useSso } from "../lib/sso";
 
 type Stage = "mode" | "signup" | "api-key" | "add-user";
 
@@ -49,7 +49,14 @@ export default function SetupScreen() {
       const me = await apiFetch("/auth/me", data.access_token);
       setPendingToken(data.access_token);
       setPendingUser(me);
-      setStage("api-key");
+      if (aiProvided(sso) === false) {
+        setStage("api-key");
+      } else if (mode === "multi") {
+        setStage("add-user");
+      } else {
+        navigate("/", { replace: true });
+        setSession(data.access_token, me);
+      }
     } catch (err) {
       toast(errMsg(err), "error");
     } finally {

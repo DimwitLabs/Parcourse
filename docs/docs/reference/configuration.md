@@ -76,6 +76,17 @@ Leave `OIDC_ISSUER` empty and none of this applies. Set it and the next three ar
 | `OIDC_ONLY` | `false` | The provider is the only way in. No password form, and no password an admin can set. Needs `OIDC_ISSUER`. |
 | `OIDC_SCOPES` | `openid email profile` | What Parcourse asks your provider for. `openid` and `email` are both needed to match an account. |
 
+## AI from the Environment
+
+Leave these empty and providers are set up from Settings. [Providers and Models](/self-hosting/providers#setting-the-provider-from-the-environment) covers when to use them.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `AI_PROVIDER` | empty | The provider everyone on the instance uses, such as `openrouter` or `ollama`. Needs `AI_MODEL`. |
+| `AI_MODEL` | empty | The model, as the provider names it. |
+| `AI_API_KEY` | empty | The provider's key. |
+| `AI_API_BASE` | empty | The server's address, for local and self-hosted providers. |
+
 ## Fetching Transcripts
 
 | Variable | Default | What it does |

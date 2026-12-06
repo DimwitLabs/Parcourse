@@ -100,4 +100,5 @@ class OidcConfig(BaseModel):
 
 class ConfigResponse(BaseModel):
     mode: InstanceMode | None = None
+    ai_provided: bool = False
     oidc: OidcConfig

@@ -20,7 +20,7 @@ from schemas.knowledge_graph import (
     TidyProposal,
     TidyReply,
 )
-from services.connection import NoConnectionError, resolve
+from services.connection import NoConnectionError, failure_detail, resolve
 from services.knowledge_graph import apply_tidy, falling, propose_tidy
 
 logger = logging.getLogger(__name__)
@@ -143,7 +143,7 @@ def propose_graph_tidy(
     except Exception as exc:
         logger.error("[knowledge_graph]: tidy failed for user %s: %s", user.id, exc)
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"AI provider request failed: {exc}"
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=failure_detail(connection, exc)
         ) from exc
 
 

@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     oidc_auto_provision: bool = False
     oidc_only: bool = False
     oidc_scopes: str = "openid email profile"
+    ai_provider: str = ""
+    ai_model: str = ""
+    ai_api_key: str = ""
+    ai_api_base: str = ""
 
 
 settings = Settings()
@@ -133,6 +137,10 @@ def _checked_secret(name: str, value: str, published: str, generate: str) -> str
 
 
 YTDLP_PROXY = settings.ytdlp_proxy.strip()
+AI_PROVIDER = settings.ai_provider.strip()
+AI_MODEL = settings.ai_model.strip()
+AI_API_KEY = settings.ai_api_key.strip()
+AI_API_BASE = settings.ai_api_base.strip()
 VPN_CONTROL_URL = settings.vpn_control_url.strip().rstrip("/")
 VPN_ROTATIONS = max(0, settings.vpn_rotations)
 DATABASE_URL = _with_driver(settings.database_url)

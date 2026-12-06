@@ -40,6 +40,30 @@ Point the server URL at your Ollama instance and give it a model you have pulled
 
 vLLM and Xinference also ask for a server URL rather than a key.
 
+## Setting the Provider from the Environment
+
+An operator can give everyone on the instance the same AI without anyone opening Settings. Set these in `.env`:
+
+```bash
+AI_PROVIDER=openrouter
+AI_MODEL=openai/gpt-4o-mini
+AI_API_KEY=sk-or-…
+```
+
+A local server takes `AI_API_BASE` in place of a key, and falls back to the provider's usual address when that is left out:
+
+```bash
+AI_PROVIDER=ollama
+AI_MODEL=llama3.1
+AI_API_BASE=http://host.docker.internal:11434
+```
+
+- **What people see:** first run skips connecting a provider, and Settings says AI comes with the instance. Neither shows the provider or the model, and when the provider fails, people see that the AI didn't answer rather than its error.
+- **What still works:** anyone, the admin included, can add their own key in Settings, and theirs is used instead. The instance-wide connection can't be changed from Settings while these are set.
+- **Checked at startup:** the backend refuses to start when the settings are half there, name a provider Parcourse doesn't know, or set something that provider doesn't use.
+- **What it can't carry:** providers that need more than a key and a server URL, such as Bedrock or Vertex AI. Set those up from Settings.
+- **Changing it:** edit `.env` and restart the backend. A connection saved in Settings is left alone and used again once these are removed.
+
 ## Keys Are Stored Encrypted
 
 A key you paste is encrypted with `ENCRYPTION_KEY` before it is written to the database. It is never shown back to you afterwards.

@@ -8,6 +8,7 @@ export type Sso = {
   button: string;
   only: boolean;
   account_url: string;
+  ai_provided: boolean;
 };
 
 export type SsoState = Sso | "loading" | "unreachable";
@@ -18,6 +19,7 @@ const FALLBACK: Sso = {
   button: "Continue with SSO",
   only: false,
   account_url: "",
+  ai_provided: false,
 };
 
 let pending: Promise<SsoState> | null = null;
@@ -26,7 +28,7 @@ function read(): Promise<SsoState> {
   if (pending === null) {
     pending = fetch(`${API_BASE_URL}/auth/config`)
       .then((res) => res.json())
-      .then((data): SsoState => ({ ...FALLBACK, ...(data.oidc ?? {}) }))
+      .then((data): SsoState => ({ ...FALLBACK, ...(data.oidc ?? {}), ai_provided: data.ai_provided === true }))
       .catch((): SsoState => {
         pending = null;
         return "unreachable";
@@ -78,4 +80,8 @@ export function ssoSettled(sso: SsoState): boolean {
 
 export function providerEnabled(sso: SsoState): boolean {
   return sso !== "loading" && sso !== "unreachable" && sso.enabled;
+}
+
+export function aiProvided(sso: SsoState): boolean {
+  return sso !== "loading" && sso !== "unreachable" && sso.ai_provided;
 }

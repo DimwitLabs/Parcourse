@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **AI From the Environment:** `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY` and `AI_API_BASE` give everyone on an instance the same AI without anyone opening Settings. First run skips connecting a provider, and nobody using the instance is shown which provider or model it is.
+
 ## [1.9.2] - 2026-11-25
 
 ### Fixed

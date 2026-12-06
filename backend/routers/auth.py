@@ -35,6 +35,7 @@ from schemas.auth import (
 )
 from services import identity, oidc
 from services.auth import create_token, hash_password, verify_password
+from services.connection import PROVIDED
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -133,6 +134,7 @@ def get_config(session: Session = Depends(get_session)) -> ConfigResponse:
     config = session.get(InstanceConfig, INSTANCE_ID)
     return ConfigResponse(
         mode=config.mode if config else None,
+        ai_provided=PROVIDED is not None,
         oidc=OidcConfig(
             enabled=OIDC_ENABLED,
             name=OIDC_NAME,
