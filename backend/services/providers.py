@@ -78,7 +78,7 @@ _OVERRIDES: dict[str, dict] = {
         "label": "Anthropic",
         "docs": "https://console.anthropic.com/settings/keys",
         "fields": (ProviderField("api_key", "API key", placeholder="sk-ant-…", secret=True),),
-        "models": ("claude-sonnet-4", "claude-haiku-4-5"),
+        "models": ("claude-sonnet-4-5", "claude-haiku-4-5"),
         "curated": True,
     },
     "gemini": {
@@ -236,8 +236,6 @@ def _build() -> dict[str, Provider]:
 
 
 PROVIDERS: dict[str, Provider] = _build()
-
-DEFAULT_PROVIDER = "openrouter"
 
 
 def get(key: str) -> Provider:
