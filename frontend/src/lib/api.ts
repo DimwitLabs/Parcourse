@@ -33,7 +33,13 @@ export async function apiFetch(path: string, token: string | null, init: Request
     if (!res.ok) throw new Error(`Request failed (${res.status})`);
     return null;
   }
-  const data = JSON.parse(text);
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // A proxy in front of the API answers in HTML when the API itself cannot.
+    throw new Error(`Request failed (${res.status})`);
+  }
   if (!res.ok) {
     const detail = data.detail;
     const msg = typeof detail === "string"

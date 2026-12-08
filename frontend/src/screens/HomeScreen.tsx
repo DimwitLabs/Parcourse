@@ -158,6 +158,7 @@ export default function HomeScreen() {
     } catch (err) {
       toast(errMsg(err), "error");
       setStep("idle");
+      setHandedStyle(null);
     }
   }
 
@@ -167,6 +168,7 @@ export default function HomeScreen() {
     setPending(null);
     setFollowing([]);
     setVideoUrl("");
+    setHandedStyle(null);
   }
 
   async function answerChapters(chapters: Chapter[]) {

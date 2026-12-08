@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import CourseActionModal from "../components/CourseActionModal";
 import LearningStylePill from "../components/LearningStylePill";
 import IconMenu from "../components/IconMenu";
-import { useLoadingToast } from "../components/Toast";
+import { toast, useLoadingToast } from "../components/Toast";
 import { apiFetch, errMsg } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import type { CourseEntry } from "../lib/types";
@@ -129,7 +129,7 @@ export default function NotebookScreen() {
       }
       refresh();
     } catch (err) {
-      setError(errMsg(err));
+      toast(errMsg(err), "error");
     } finally {
       setTogglingDone((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
     }
@@ -296,7 +296,7 @@ export default function NotebookScreen() {
         course={modal?.course ?? null}
         onClose={() => setModal(null)}
         onDeleted={refresh}
-        onError={setError}
+        onError={(message) => toast(message, "error")}
       />
     </div>
   );

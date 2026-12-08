@@ -32,8 +32,6 @@ export default function QuizHistoryScreen() {
       .catch((e) => setError(errMsg(e)));
   }, [courseId, token]);
 
-  if (error) return <p className="error-message" style={{ padding: "2rem" }}>{error}</p>;
-
   // Mastery is earned once. The list runs newest first, so the attempt that
   // earned it is the last one in the list that cleared the line.
   const masteryIndex = (attempts ?? []).reduce(
@@ -41,7 +39,9 @@ export default function QuizHistoryScreen() {
     -1,
   );
 
-  useLoadingToast(!attempts, "Loading your attempts…");
+  useLoadingToast(!attempts && !error, "Loading your attempts…");
+
+  if (error) return <p className="error-message" style={{ padding: "2rem" }}>{error}</p>;
 
   return (
     <div className="notebook-view">
