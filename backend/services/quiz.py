@@ -1,10 +1,12 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 import litellm
 
 from schemas.course import CourseResponse
 from schemas.quiz import MCQAnswer, QuestionResult, QuizResultResponse, TheoryAnswer, TheoryScoreBreakdown
-from services.llm import complete_json
+from services.llm import ai_slot, complete_json
 from services.prompts import load
 from services.providers import for_call
 
@@ -27,12 +29,6 @@ _THEORY_GRADE_PROMPT = load("quiz_theory_grade")
 def _grade_theory(
     question: str, reference_answer: str, student_answer: str, credentials: dict[str, str], model: str
 ) -> TheoryScoreBreakdown:
-    if not student_answer.strip():
-        logger.info("[quiz]: empty answer submitted, returning zero scores")
-        return TheoryScoreBreakdown(
-            accuracy=0, completeness=0, relevance=0, feedback="No answer submitted."
-        )
-
     logger.info("[quiz]: grading theory answer, model=%s", model)
     prompt = _THEORY_GRADE_PROMPT.format(
         question=question,
@@ -71,12 +67,13 @@ def _generate_prose_analysis(
         total_count=total_count,
     )
     try:
-        response = litellm.completion(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.4,
-            **for_call(model, credentials),
-        )
+        with ai_slot():
+            response = litellm.completion(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.4,
+                **for_call(model, credentials),
+            )
         text = response.choices[0].message.content.strip().strip('"')
         return text.replace("—", ",").replace("–", ",")
     except Exception as exc:
@@ -98,6 +95,21 @@ def score_submission(
 
     results: list[QuestionResult] = []
 
+    answered = [
+        (q, theory_answer_lookup[q.id].answer_text)
+        for section in course.sections
+        for q in section.theory_questions
+        if q.id in theory_answer_lookup and theory_answer_lookup[q.id].answer_text.strip()
+    ]
+    def grade(question, text):
+        return question.id, _grade_theory(question.question, question.reference_answer, text, credentials, model)
+
+    # One call per answer; in a row, a long quiz outlasts the proxy in front of it.
+    # The submission takes one slot for all of them, or a few students would fill every slot.
+    with ai_slot(), ThreadPoolExecutor(max_workers=8) as pool:
+        jobs = [pool.submit(copy_context().run, grade, *job) for job in answered]
+        breakdowns = dict(job.result() for job in jobs)
+
     for section in course.sections:
         for question in section.mcqs:
             answer = mcq_answer_lookup.get(question.id)
@@ -117,15 +129,14 @@ def score_submission(
             ))
 
         for question in section.theory_questions:
-            answer = theory_answer_lookup.get(question.id)
-            if answer is None or not answer.answer_text.strip():
+            breakdown = breakdowns.get(question.id)
+            if breakdown is None:
                 results.append(QuestionResult(
                     question_id=question.id, question_type="theory",
                     is_correct=None, score=0.0, max_score=5.0,
                     feedback="Question was skipped.",
                 ))
                 continue
-            breakdown = _grade_theory(question.question, question.reference_answer, answer.answer_text, credentials, model)
             average = round((breakdown.accuracy + breakdown.completeness + breakdown.relevance) / 3, 1)
             results.append(QuestionResult(
                 question_id=question.id, question_type="theory",

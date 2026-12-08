@@ -1,5 +1,8 @@
 import json
 import logging
+import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, Sequence
 
 import litellm
@@ -12,6 +15,32 @@ logger = logging.getLogger(__name__)
 
 class LLMJsonError(Exception):
     pass
+
+
+class Busy(Exception):
+    pass
+
+
+# Requests run on forty threads; ten stay free for everything that is not waiting on a model.
+_slots = threading.BoundedSemaphore(30)
+_holding = ContextVar("holding", default=False)
+
+
+@contextmanager
+def ai_slot():
+    """One slot per piece of work: taking it again inside itself is free, in
+    another thread too when the job is started with copy_context().run."""
+    if _holding.get():
+        yield
+        return
+    if not _slots.acquire(blocking=False):
+        raise Busy("Parcourse is busy with other people's requests. Try again in a minute.")
+    held = _holding.set(True)
+    try:
+        yield
+    finally:
+        _holding.reset(held)
+        _slots.release()
 
 
 def _capabilities(model: str, schema: type[BaseModel] | None) -> dict[str, Any]:
@@ -97,9 +126,10 @@ def complete_json(
     logger.info("[llm]: calling model=%s json_mode=%s", model, kwargs.get("response_format", "prompt"))
     last_error: Exception | None = None
     for attempt in (1, 2):
-        response = litellm.completion(
-            model=model, messages=messages, temperature=temperature, **for_call(model, credentials), **kwargs
-        )
+        with ai_slot():
+            response = litellm.completion(
+                model=model, messages=messages, temperature=temperature, **for_call(model, credentials), **kwargs
+            )
         raw = response.choices[0].message.content or ""
         usage = getattr(response, "usage", None)
         logger.info(

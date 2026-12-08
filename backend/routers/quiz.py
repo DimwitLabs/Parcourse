@@ -16,6 +16,7 @@ from models.user import User
 from schemas.course import CourseResponse
 from schemas.quiz import QuizAttemptSummary, QuizResultResponse, QuizSubmitRequest
 from services.connection import NoConnectionError, failure_detail, resolve
+from services.knowledge_graph import extract_and_merge
 from services.quiz import score_submission
 
 router = APIRouter(prefix="/quiz", tags=["quiz"])
@@ -45,6 +46,9 @@ def score_quiz(
     except NoConnectionError as exc:
         raise HTTPException(status_code=status.HTTP_412_PRECONDITION_FAILED, detail=str(exc)) from exc
     model = connection.model
+    user_id = user.id
+    # Hands the connection back for the minutes the model takes.
+    session.commit()
 
     try:
         result = score_submission(body.course_id, course, body.mcq_answers, body.theory_answers, connection.credentials, model)
@@ -57,13 +61,24 @@ def score_quiz(
     logger.info("[quiz]: scored course_id=%s, score=%s/%s (%.1f%%)", body.course_id, result.total_score, result.max_score, result.percentage)
     attempt = QuizAttempt(
         course_id=course_uuid,
-        user_id=user.id,
+        user_id=user_id,
         total_score=result.total_score,
         max_score=result.max_score,
         percentage=result.percentage,
         result_json=result.model_dump_json(),
     )
     session.add(attempt)
+    # Saved now, so the score survives whatever the knowledge graph does next.
+    session.commit()
+
+    linked = select(CourseKnowledgeNode).where(CourseKnowledgeNode.course_id == course_uuid)
+    if session.exec(linked).first() is None:
+        # A course with no concepts at all is extracted again on every submission, which is rare enough not to store a mark for.
+        try:
+            extract_and_merge(session, user_id, course_uuid, course, course.video_id, connection.credentials, model)
+        except Exception:
+            logger.exception("Knowledge graph extraction failed for course %s", course_uuid)
+            session.rollback()
 
     mastery_score = result.percentage / 100.0
     nodes = session.exec(

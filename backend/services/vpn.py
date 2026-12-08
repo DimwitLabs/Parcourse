@@ -1,5 +1,6 @@
 import json
 import logging
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -12,6 +13,9 @@ _ENDPOINTS = ("/v1/vpn/status", "/v1/openvpn/status")
 _SETTLE_SECONDS = 45
 _POLL_SECONDS = 2
 _REQUEST_TIMEOUT = 10
+
+_rotating = threading.Lock()
+_rotated_at = 0.0
 
 
 def available() -> bool:
@@ -63,10 +67,23 @@ def rotate() -> bool:
     """Drops the tunnel and raises it again, which lands on a different server
     from the pool the provider settings allow. The address the request leaves
     from is the whole reason YouTube refused it, so nothing else about the
-    retry needs to change."""
+    retry needs to change. Everyone refused at once shares one reconnect:
+    a second one would only take the tunnel down under the first's retry."""
+    global _rotated_at
     if not available():
         return False
 
+    asked = time.monotonic()
+    with _rotating:
+        if _rotated_at > asked:
+            return True
+        if _reconnect():
+            _rotated_at = time.monotonic()
+            return True
+        return False
+
+
+def _reconnect() -> bool:
     path = _endpoint()
     if not path:
         logger.error("[vpn]: no control server answered at %s", VPN_CONTROL_URL)

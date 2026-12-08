@@ -138,6 +138,8 @@ def extract_and_merge(
         sections_summary=sections_summary, existing_labels=_existing_labels(session, user_id)
     )
     logger.info("[knowledge_graph]: extracting with model=%s", model)
+    # Hands the connection back for the time the model takes.
+    session.commit()
     data = complete_json(
         model=model,
         credentials=credentials,

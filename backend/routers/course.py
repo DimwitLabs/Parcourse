@@ -1,5 +1,6 @@
 import json
 import logging
+import threading
 import uuid
 from datetime import datetime, timezone
 
@@ -48,12 +49,32 @@ class RegeneratePayload(BaseModel):
 router = APIRouter(prefix="/courses", tags=["courses"])
 
 
+# Only holds for one process; a second needs a unique index on (user_id, video_id), once stored duplicates are cleared.
+_being_made: set[tuple[uuid.UUID, str]] = set()
+_being_made_lock = threading.Lock()
+
+
 @router.post("/generate", response_model=CourseResponsePublic, status_code=status.HTTP_201_CREATED)
 def generate_course(
     body: CourseGenerateRequest,
     background: BackgroundTasks,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
+) -> CourseResponsePublic:
+    """One at a time per person and video, so two tabs don't pay for the same course twice."""
+    key = (user.id, body.video_id)
+    with _being_made_lock:
+        if key in _being_made:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This course is already being made.")
+        _being_made.add(key)
+    try:
+        return _generate_course(body, background, user, session)
+    finally:
+        _being_made.discard(key)
+
+
+def _generate_course(
+    body: CourseGenerateRequest, background: BackgroundTasks, user: User, session: Session
 ) -> CourseResponsePublic:
     logger.info("[course]: generate requested for video_id=%s by user %s", body.video_id, user.id)
     existing = session.exec(
@@ -73,6 +94,9 @@ def generate_course(
         logger.warning("[course]: no API key for user %s", user.id)
         raise HTTPException(status_code=status.HTTP_412_PRECONDITION_FAILED, detail=str(exc)) from exc
     model = connection.model
+    style = body.style or user.learning_style
+    # Hands the connection back for the minutes the model takes.
+    session.commit()
     try:
         course = generate(
             body.video_id,
@@ -84,7 +108,7 @@ def generate_course(
             body.chapters,
             body.channel,
             body.channel_url,
-            body.style or user.learning_style,
+            style,
         )
     except Exception as exc:
         logger.error("[course]: AI generation failed for video_id=%s: %s", body.video_id, exc)
@@ -115,6 +139,7 @@ def generate_course(
 def get_cheatsheet(
     course_id: uuid.UUID,
     background: BackgroundTasks,
+    retry: bool = False,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> CheatsheetResponse:
@@ -123,7 +148,7 @@ def get_cheatsheet(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
 
     course = CourseResponse.model_validate_json(cached.course_json)
-    if cheatsheet.claim(session, course_id):
+    if cheatsheet.claim(session, course_id, retry):
         logger.info("[course]: cheatsheet for course_id=%s is being written", course_id)
         background.add_task(cheatsheet.write_in_background, course_id)
 
@@ -305,21 +330,24 @@ def regenerate_course(
         logger.warning("[course]: no API key for user %s", user.id)
         raise HTTPException(status_code=status.HTTP_412_PRECONDITION_FAILED, detail=str(exc)) from exc
     model = connection.model
+    video_id = cached.video_id
+    style = body.style or CourseResponse.model_validate_json(cached.course_json).style
+    # Hands the connection back for the minutes the fetch and the model take.
+    session.commit()
 
     try:
-        video = fetch_video(cached.video_id)
+        video = fetch_video(video_id)
     except TranscriptBlocked as exc:
-        logger.error("[course]: youtube blocked this server for video_id=%s", cached.video_id)
+        logger.error("[course]: youtube blocked this server for video_id=%s", video_id)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except ValueError as exc:
-        logger.warning("[course]: could not read video_id=%s: %s", cached.video_id, exc)
+        logger.warning("[course]: could not read video_id=%s: %s", video_id, exc)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
 
     segments = [TranscriptSegment(**s) for s in video.segments]
-    style = body.style or CourseResponse.model_validate_json(cached.course_json).style
     try:
         course = generate(
-            cached.video_id,
+            video_id,
             segments,
             connection.credentials,
             model,

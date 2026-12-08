@@ -10,6 +10,7 @@ from config import AI_API_BASE, AI_API_KEY, AI_MODEL, AI_PROVIDER
 from models.instance_config import INSTANCE_ID, InstanceConfig
 from models.user import User
 from services.crypto import decrypt, encrypt
+from services.llm import Busy
 from services.providers import get, qualify
 
 logger = logging.getLogger(__name__)
@@ -116,6 +117,8 @@ def resolve(session: Session, user: User) -> Connection:
 def failure_detail(connection: Connection, exc: Exception) -> str:
     """A provided connection's provider and model stay the operator's business,
     and the provider's own error names both."""
+    if isinstance(exc, Busy):
+        return str(exc)
     if connection.provided:
         return "The AI that comes with this instance didn't answer. Try again in a minute."
     return f"AI provider request failed: {exc}"
