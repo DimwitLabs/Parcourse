@@ -15,6 +15,7 @@ import { CHEATSHEET_HINT, POLL_MS, stampOf } from "../lib/cheatsheet";
 import { useCopyCredit } from "../lib/copyCredit";
 import { creditOf } from "../lib/credit";
 import type { LearningStyle } from "../lib/learningStyle";
+import { SAVE_AFTER_TYPING_STOPS_MS } from "../lib/notes";
 import type { SheetStatus } from "../lib/cheatsheet";
 import { crossing } from "../lib/sections";
 import { shownScore } from "../lib/score";
@@ -66,6 +67,7 @@ export default function CourseScreen() {
   const player = useRef<Player | null>(null);
   const [playing, setPlaying] = useState(false);
   const inSection = useRef(-1);
+  const draftRead = useRef(false);
   const videoStage = useRef<HTMLDivElement>(null);
   const queuedStart = useRef<number | null>(null);
   const sectionRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -118,7 +120,10 @@ export default function CourseScreen() {
         if (Object.keys(draft.mcq_answers).length) setMcqAnswers(draft.mcq_answers);
         if (Object.keys(draft.theory_answers).length) setTheoryAnswers(draft.theory_answers);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        draftRead.current = true;
+      });
     return () => {
       ignore = true;
     };
@@ -131,8 +136,9 @@ export default function CourseScreen() {
     let ignore = false;
     let timer = 0;
 
-    function check() {
-      apiFetch(`/courses/${courseId}/cheatsheet`, token)
+    // Opening the course asks for a failed sheet again; the polls just watch.
+    function check(retry = false) {
+      apiFetch(`/courses/${courseId}/cheatsheet${retry ? "?retry=true" : ""}`, token)
         .then((sheet: { status: SheetStatus }) => {
           if (ignore) return;
           setSheetStatus(sheet.status);
@@ -145,7 +151,7 @@ export default function CourseScreen() {
         });
     }
 
-    check();
+    check(true);
     return () => {
       ignore = true;
       window.clearTimeout(timer);
@@ -230,6 +236,14 @@ export default function CourseScreen() {
       setSubmitting(false);
     }
   }
+
+  useEffect(() => {
+    // Not before the stored draft is in, or an empty one would replace it.
+    if (!draftRead.current) return;
+    const waiting = window.setTimeout(() => saveDraft(), SAVE_AFTER_TYPING_STOPS_MS);
+    return () => window.clearTimeout(waiting);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mcqAnswers, theoryAnswers]);
 
   function saveDraft(mcq = mcqAnswers, theory = theoryAnswers) {
     if (!course) return;
@@ -342,7 +356,8 @@ export default function CourseScreen() {
     (n, s) => n + s.mcqs.length + s.theory_questions.length,
     0,
   );
-  const answeredQuestions = Object.keys(mcqAnswers).length + Object.keys(theoryAnswers).length;
+  const answeredQuestions =
+    Object.keys(mcqAnswers).length + Object.values(theoryAnswers).filter((t) => t.trim()).length;
 
   const submitLabel = lastAttempt ? "Submit again" : "Submit Quiz";
   const attemptPoints = shownScore({
