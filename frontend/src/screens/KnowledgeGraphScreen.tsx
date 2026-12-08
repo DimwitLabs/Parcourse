@@ -555,18 +555,12 @@ export default function KnowledgeGraphScreen() {
     setPan({ x: 0, y: 0 });
     setZoom(1);
 
+    // Ticks stop once the layout settles and start again on a drag.
+    sim.on("tick", forceUpdate);
     sim.alphaTarget(0).restart();
 
-    let rafId: number;
-    let last = 0;
-    function loop(t: number) {
-      if (t - last >= 33) { last = t; forceUpdate(); }  // 33ms ≈ 30fps
-      rafId = requestAnimationFrame(loop);
-    }
-    rafId = requestAnimationFrame(loop);
-
     return () => {
-      cancelAnimationFrame(rafId);
+      sim.on("tick", null);
       sim.stop();
     };
   }, [graph, granularity, subject]);

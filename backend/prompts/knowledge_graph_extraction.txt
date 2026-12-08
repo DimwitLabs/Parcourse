@@ -21,3 +21,5 @@ Rules:
 - Reuse an existing field whenever this course fits within it. Create a new field only when none of the existing ones fit.
 - Every skill must have a "belongs_to" edge to a topic, and every topic to a field.
 - A demoted field becomes a topic, so give it a "belongs_to" edge to its broader field like any other topic.
+- Keep labels short: a topic in one to four words, a skill in one to six after any prefix. Name the concept, not the lesson ("Compound Interest", not "How Compound Interest Grows Savings Over Time").
+- Never return two labels that mean the same thing, at any level. Keep one.

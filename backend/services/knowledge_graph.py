@@ -102,6 +102,11 @@ def demote(session: Session, user_id: uuid.UUID, label: str, broader_label: str,
         _ensure_edge(session, edge.source_id, broader.id, EdgeType.belongs_to)
         _ensure_edge(session, edge.source_id, field.id, EdgeType.related_to)
 
+    # Without the courses, forgetting them later would leave the broader field behind.
+    for link in session.exec(select(CourseKnowledgeNode).where(CourseKnowledgeNode.node_id == field.id)).all():
+        if session.get(CourseKnowledgeNode, (link.course_id, broader.id)) is None:
+            session.add(CourseKnowledgeNode(course_id=link.course_id, node_id=broader.id))
+
     topic = _find(session, user_id, NodeTier.topic, label)
     if topic is None:
         field.tier = NodeTier.topic

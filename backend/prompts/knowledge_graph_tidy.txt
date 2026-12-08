@@ -1,4 +1,4 @@
-You are tidying one learner's knowledge graph. It grew one course at a time, so it can hold near-duplicates, labels that are too long or too specific, and fields that are really topics within a broader field.
+You are checking one learner's knowledge graph against the rules below. It grew one course at a time, and each course was already held to these rules, so most graphs break none of them.
 
 The graph, one concept per line, with the concepts each one belongs to:
 """
@@ -7,14 +7,14 @@ The graph, one concept per line, with the concepts each one belongs to:
 {feedback_block}
 The three levels:
 - "field": a broad discipline, named in one or two words the way a bookshop or a university department would name it (e.g., "Finance", "Programming", "Machine Learning", "History", "Cooking").
-- "topic": a specific concept within a field. Never names a language or framework.
-- "skill": a single learnable concept, prefixed with its language or tool when it is specific to one (e.g., "Python: super() and MRO").
+- "topic": a specific concept within a field, in one to four words. Never names a language or framework.
+- "skill": a single learnable concept in one to six words, prefixed with its language or tool when it is specific to one (e.g., "Python: super() and MRO").
 
-Suggest only changes that clearly make the graph easier to read. A graph that is already tidy needs no changes, and an empty list is a good answer.
+Suggest a change only where the graph breaks a rule: two labels at the same level that mean the same thing, a field that is really a topic within a broader field, or a label that breaks the rules for its level. A label that could merely be worded better is not a reason. When nothing breaks a rule, return empty lists; that is the expected answer for most graphs.
 
 Return only a JSON object with exactly these fields:
 - "summary": one or two plain sentences for the learner saying what the changes would do if they accept them, written before anything has changed (e.g., "Shortens four long topic names and joins two that mean the same thing."), or that nothing needs changing. No em dashes.
-- "renames": a list of objects, each with "tier", "label" (as written in the graph) and "to" (the better label). Use it for fields that are too long or too narrow in wording, and for labels that break the rules above.
+- "renames": a list of objects, each with "tier", "label" (as written in the graph) and "to" (the better label). Use it only for labels that break the rules for their level.
 - "merges": a list of objects, each with "tier", "label" and "into", both exact labels at the same tier that mean the same thing. "into" is the one to keep.
 - "demotions": a list of objects, each with "label" (an existing field) and "field" (the broader field it belongs within, either an existing field or a new one).
 
