@@ -77,10 +77,11 @@ def _built_before_migrations(connection) -> bool:
 
 
 def init_db() -> None:
+    if not IS_POSTGRES:
+        raise RuntimeError("Parcourse needs PostgreSQL: its migrations do not run on anything else. Set DATABASE_URL to a postgresql:// address.")
     _wait_for_database()
-    if IS_POSTGRES:
-        with engine.begin() as conn:
-            conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
+    with engine.begin() as conn:
+        conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
 
     with engine.begin() as conn:
         config = _alembic(conn)
