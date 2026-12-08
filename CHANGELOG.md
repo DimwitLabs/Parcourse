@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Safer Restores:** `restore.sh` loads the dump next to your live database and swaps it in at the end. A bad dump leaves your data alone ([docs](https://docs.parcourse.study/self-hosting/backups#restoring)).
 - Only an admin can connect Ollama or any other provider that takes a server URL ([docs](https://docs.parcourse.study/self-hosting/providers#running-a-local-model)).
 - The backend tells you at startup if `DATABASE_URL` isn't PostgreSQL.
+- Dependencies updated across the backend and the frontend.
 
 ### Security
 
