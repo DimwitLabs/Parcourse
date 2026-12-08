@@ -19,7 +19,6 @@
     "@lezer/highlight": "^1.2.5",
     "@oddbird/popover-polyfill": "0.7.3",
     "@zumer/snapdom": "^3.8.0",
-    "d3-drag": "^3.0.0",
     "d3-force": "^3.0.0",
     "jspdf": "^4.2.1",
     "markdown-it": "^15.0.3",
