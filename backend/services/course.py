@@ -39,6 +39,31 @@ def _as_lines(chapters: list[Chapter]) -> str:
     return "\n".join(lines)
 
 
+def _mcq(m: dict) -> MCQQuestion | None:
+    """None for a question the model left unusable: one bad question should
+    cost that question, not the course."""
+    try:
+        options = [MCQOption(**o) for o in m["options"]]
+        if m["correct_label"] not in {o.label for o in options}:
+            return None
+        return MCQQuestion(
+            id=str(uuid.uuid4()),
+            question=m["question"],
+            options=options,
+            correct_label=m["correct_label"],
+            explanation=m["explanation"],
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _theory(t: dict) -> TheoryQuestion | None:
+    try:
+        return TheoryQuestion(id=str(uuid.uuid4()), question=t["question"], reference_answer=t["reference_answer"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def thumbnail_url(video_id: str) -> str:
     return f"https://img.youtube.com/vi/{video_id}/hqdefault.jpg"
 
@@ -121,24 +146,8 @@ def generate(video_id: str, segments: list[TranscriptSegment], credentials: dict
 
     sections = []
     for s in data["sections"]:
-        mcqs = [
-            MCQQuestion(
-                id=str(uuid.uuid4()),
-                question=m["question"],
-                options=[MCQOption(**o) for o in m["options"]],
-                correct_label=m["correct_label"],
-                explanation=m["explanation"],
-            )
-            for m in s.get("mcqs", [])[:questions.mcqs]
-        ]
-        theory_questions = [
-            TheoryQuestion(
-                id=str(uuid.uuid4()),
-                question=t["question"],
-                reference_answer=t["reference_answer"],
-            )
-            for t in s.get("theory_questions", [])[:questions.theory]
-        ]
+        mcqs = [q for q in map(_mcq, s.get("mcqs", [])) if q][:questions.mcqs]
+        theory_questions = [q for q in map(_theory, s.get("theory_questions", [])) if q][:questions.theory]
         if len(mcqs) < questions.mcqs or len(theory_questions) < questions.theory:
             logger.warning(
                 "[course]: section %r came back with %d/%d multiple-choice and %d/%d theory questions",
