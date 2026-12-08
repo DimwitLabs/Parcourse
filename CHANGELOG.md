@@ -10,8 +10,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **AI From the Environment:** `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY` and `AI_API_BASE` give everyone on an instance the same AI without anyone opening Settings. First run skips connecting a provider, and nobody using the instance is shown which provider or model it is.
 
+### Changed
+
+- **Providers With a Server Address:** only an admin can connect a provider that takes a server address, such as Ollama or a custom endpoint.
+- **Restoring a Backup:** `restore.sh` checks the dump, loads it beside the live database and swaps it in only once all of it has loaded, so a dump that fails leaves your data as it was.
+- **PostgreSQL Only:** the backend says so at startup when `DATABASE_URL` points anywhere else, instead of failing part-way through its migrations.
+
+### Security
+
+- **Single Sign-On Matches Verified Addresses Only:** an account is matched on its email only when the provider says the address is verified, also when the provider is the only way in. `OIDC_TRUST_EMAIL=true` brings the old behaviour back for providers that never say, such as Entra ID.
+- **Password Guesses:** ten wrong passwords for an address pause sign-in for it for fifteen minutes.
+- **A New Password Signs Other Sessions Out:** changing or resetting a password ends every session started under the old one.
+- **Temporary Passwords:** an account with a password somebody else chose can do nothing but choose its own.
+- **Request Sizes:** transcripts and quiz answers have an upper size.
+- **Sign-In Links:** a sign-in token is only accepted from a sign-in that the same tab started, so a link carrying one cannot sign its reader in as somebody else.
+
 ### Fixed
 
+- **Busy Instances Stay Up:** when many people build courses or grade quizzes at once, the extra ones are asked to try again instead of everything slowing to a stop.
+- **A Cheatsheet That Failed:** it is tried twice more in the background before it says so, and again when you open the course or the sheet, not every few seconds while a page stays open. A sheet with nothing on it is no longer called ready.
+- **A Class at Once:** making a course or grading a quiz no longer holds a database connection while the AI works, so a full class does not lock everyone else out.
+- **Quiz Grading:** written answers are graded side by side instead of one after another, a whole class submitting together is no longer turned away, and a blank answer no longer counts as answered.
+- **Quiz Drafts:** answers are saved as you write them, not only when a section is marked done.
+- **Staying Signed In:** a server that is restarting no longer signs you out, and signing in through a provider no longer bounces or loses a video handed over by the extension.
+- **One Bad Question:** a question the AI left incomplete, or whose answer is not among its options, is dropped instead of failing the course or being marked wrong for everyone.
+- **Knowledge Graph:** a course whose concepts could not be read is read again at its next quiz, a field made by tidying follows its courses, and the graph stops redrawing once it has settled. New courses name their concepts in a few words, and tidying suggests a change only where the graph breaks a rule, so a fresh graph is no longer asked to tidy itself.
+- **VPN Rotation:** people refused at the same moment share one reconnect.
+- **Errors:** a failed request no longer blanks the quiz history or the notebook, and a proxy's error page reads as a failed request.
+- **One Course per Video:** asking for the same video twice at once no longer makes two courses.
 - **Take Quiz From Fullscreen:** taking the quiz at the end of a section now leaves fullscreen before going to the quiz, even when that section is already open.
 
 ## [1.9.2] - 2026-11-25
