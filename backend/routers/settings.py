@@ -72,9 +72,10 @@ def update_learning_style(
 
 
 @router.get("/providers", response_model=list[ProviderResponse])
-def list_providers(_: User = Depends(get_current_user)) -> list[ProviderResponse]:
+def list_providers(user: User = Depends(get_current_user)) -> list[ProviderResponse]:
     logger.info("[settings]: listing %d providers", len(PROVIDERS))
-    ordered = sorted(PROVIDERS.values(), key=lambda p: (not p.curated, p.label.lower()))
+    offered = [p for p in PROVIDERS.values() if user.role == UserRole.admin or not _takes_a_server(p.key)]
+    ordered = sorted(offered, key=lambda p: (not p.curated, p.label.lower()))
     return [
         ProviderResponse(
             key=p.key,
@@ -86,6 +87,21 @@ def list_providers(_: User = Depends(get_current_user)) -> list[ProviderResponse
         )
         for p in ordered
     ]
+
+
+def _takes_a_server(provider_key: str) -> bool:
+    provider = PROVIDERS.get(provider_key)
+    return provider is not None and any(f.name == "api_base" for f in provider.fields)
+
+
+def _refuse_a_server_of_their_own(provider_key: str, user: User) -> None:
+    """A Server URL is an address this backend will call, so only an admin
+    names one. Anyone else could point it at the host's private network."""
+    if user.role != UserRole.admin and _takes_a_server(provider_key):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only an admin can connect a provider that needs a server address.",
+        )
 
 
 def _connection_response(blob: str | None) -> ConnectionResponse:
@@ -143,6 +159,7 @@ def set_my_connection(
     session: Session = Depends(get_session),
 ) -> ConnectionResponse:
     logger.info("[settings]: set connection for user %s, provider=%s", user.id, body.provider)
+    _refuse_a_server_of_their_own(body.provider, user)
     user.connection = _store(body, user.connection)
     session.add(user)
     session.commit()
@@ -263,6 +280,7 @@ def test_connection(
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
+    _refuse_a_server_of_their_own(body.provider, user)
     credentials = _credentials_for_test(body, user, session)
     logger.info("[settings]: testing connection for user %s, model=%s", user.id, model)
     try:
