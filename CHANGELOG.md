@@ -8,37 +8,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- **AI From the Environment:** `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY` and `AI_API_BASE` give everyone on an instance the same AI without anyone opening Settings. First run skips connecting a provider, and nobody using the instance is shown which provider or model it is.
+- **AI From the Environment:** Set `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY` and `AI_API_BASE` and everyone on the instance has AI without touching **Settings** ([docs](https://docs.parcourse.study/self-hosting/providers#setting-the-provider-from-the-environment)).
 
 ### Changed
 
-- **Providers With a Server Address:** only an admin can connect a provider that takes a server address, such as Ollama or a custom endpoint.
-- **Restoring a Backup:** `restore.sh` checks the dump, loads it beside the live database and swaps it in only once all of it has loaded, so a dump that fails leaves your data as it was.
-- **PostgreSQL Only:** the backend says so at startup when `DATABASE_URL` points anywhere else, instead of failing part-way through its migrations.
+- **Safer Restores:** `restore.sh` loads the dump next to your live database and swaps it in at the end. A bad dump leaves your data alone ([docs](https://docs.parcourse.study/self-hosting/backups#restoring)).
+- Only an admin can connect Ollama or any other provider that takes a server URL ([docs](https://docs.parcourse.study/self-hosting/providers#running-a-local-model)).
+- The backend tells you at startup if `DATABASE_URL` isn't PostgreSQL.
 
 ### Security
 
-- **Single Sign-On Matches Verified Addresses Only:** an account is matched on its email only when the provider says the address is verified, also when the provider is the only way in. `OIDC_TRUST_EMAIL=true` brings the old behaviour back for providers that never say, such as Entra ID.
-- **Password Guesses:** ten wrong passwords for an address pause sign-in for it for fifteen minutes.
-- **A New Password Signs Other Sessions Out:** changing or resetting a password ends every session started under the old one.
-- **Temporary Passwords:** an account with a password somebody else chose can do nothing but choose its own.
-- **Request Sizes:** transcripts and quiz answers have an upper size.
-- **Sign-In Links:** a sign-in token is only accepted from a sign-in that the same tab started, so a link carrying one cannot sign its reader in as somebody else.
+- **Single Sign-On:** Accounts are matched by email only if your provider verified the address. If yours never says, as with Entra ID, set `OIDC_TRUST_EMAIL=true` ([docs](https://docs.parcourse.study/self-hosting/single-sign-on#who-can-sign-in)).
+- **Passwords:** Ten wrong passwords in a row pause sign-in for that address for fifteen minutes ([docs](https://docs.parcourse.study/self-hosting/troubleshooting#too-many-wrong-passwords)). A new password signs you out everywhere else, and a temporary one only lets you set your own.
+- Other small security fixes.
 
 ### Fixed
 
-- **Busy Instances Stay Up:** when many people build courses or grade quizzes at once, the extra ones are asked to try again instead of everything slowing to a stop.
-- **A Cheatsheet That Failed:** it is tried twice more in the background before it says so, and again when you open the course or the sheet, not every few seconds while a page stays open. A sheet with nothing on it is no longer called ready.
-- **A Class at Once:** making a course or grading a quiz no longer holds a database connection while the AI works, so a full class does not lock everyone else out.
-- **Quiz Grading:** written answers are graded side by side instead of one after another, a whole class submitting together is no longer turned away, and a blank answer no longer counts as answered.
-- **Quiz Drafts:** answers are saved as you write them, not only when a section is marked done.
-- **Staying Signed In:** a server that is restarting no longer signs you out, and signing in through a provider no longer bounces or loses a video handed over by the extension.
-- **One Bad Question:** a question the AI left incomplete, or whose answer is not among its options, is dropped instead of failing the course or being marked wrong for everyone.
-- **Knowledge Graph:** a course whose concepts could not be read is read again at its next quiz, a field made by tidying follows its courses, and the graph stops redrawing once it has settled. New courses name their concepts in a few words, and tidying suggests a change only where the graph breaks a rule, so a fresh graph is no longer asked to tidy itself.
-- **VPN Rotation:** people refused at the same moment share one reconnect.
-- **Errors:** a failed request no longer blanks the quiz history or the notebook, and a proxy's error page reads as a failed request.
-- **One Course per Video:** asking for the same video twice at once no longer makes two courses.
-- **Take Quiz From Fullscreen:** taking the quiz at the end of a section now leaves fullscreen before going to the quiz, even when that section is already open.
+- **A Whole Class at Once:** Thirty people can make courses and submit quizzes together. If the instance is full, you're asked to try again in a minute.
+- **Better Quizzes:** Written answers are graded together, so long quizzes finish. Your answers save as you type, a blank answer isn't counted as answered, and your score is kept even if the knowledge graph update fails.
+- **Courses Survive a Bad Question:** A broken question from the AI is dropped, where it used to fail the whole course. Asking for the same video in two tabs makes one course.
+- **Cheatsheets Try Again:** A failed sheet gets two more tries, then another when you open it. An empty sheet isn't shown as ready.
+- **Tidy Leaves a Good Graph Alone:** Concepts get short names, and Tidy only suggests a change when something is actually wrong.
+- A server restart doesn't sign you out.
+- Single sign-on keeps the video the extension handed over.
+- A failed request shows an error where quiz history and the notebook used to go blank.
+- The quiz button at the end of a section leaves fullscreen first.
+- People blocked by YouTube at the same moment share one VPN reconnect.
 
 ## [1.9.2] - 2026-11-25
 
