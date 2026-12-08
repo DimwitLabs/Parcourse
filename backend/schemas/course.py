@@ -1,20 +1,20 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from models.user import LearningStyle
-from schemas.transcript import Chapter, TranscriptSegment
+from schemas.transcript import MOST_SEGMENTS, Chapter, TranscriptSegment
 
 
 class CourseGenerateRequest(BaseModel):
-    video_id: str
-    video_title: str = ""
-    channel: str = ""
-    channel_url: str = ""
-    feedback: str = ""
+    video_id: str = Field(max_length=64)
+    video_title: str = Field(default="", max_length=1_000)
+    channel: str = Field(default="", max_length=1_000)
+    channel_url: str = Field(default="", max_length=2_000)
+    feedback: str = Field(default="", max_length=10_000)
     style: LearningStyle | None = None
-    segments: list[TranscriptSegment]
-    chapters: list[Chapter] = []
+    segments: list[TranscriptSegment] = Field(max_length=MOST_SEGMENTS)
+    chapters: list[Chapter] = Field(default=[], max_length=1_000)
 
 
 class MCQOption(BaseModel):

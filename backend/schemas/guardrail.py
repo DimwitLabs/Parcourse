@@ -1,8 +1,8 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class GuardrailRequest(BaseModel):
-    transcript: str
+    transcript: str = Field(max_length=5_000_000)
 
 
 class GuardrailResult(BaseModel):

@@ -2,23 +2,23 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MCQAnswer(BaseModel):
-    question_id: str
-    selected_label: str
+    question_id: str = Field(max_length=100)
+    selected_label: str = Field(max_length=100)
 
 
 class TheoryAnswer(BaseModel):
-    question_id: str
-    answer_text: str
+    question_id: str = Field(max_length=100)
+    answer_text: str = Field(max_length=20_000)
 
 
 class QuizSubmitRequest(BaseModel):
-    course_id: str
-    mcq_answers: list[MCQAnswer]
-    theory_answers: list[TheoryAnswer]
+    course_id: str = Field(max_length=100)
+    mcq_answers: list[MCQAnswer] = Field(max_length=1_000)
+    theory_answers: list[TheoryAnswer] = Field(max_length=1_000)
 
 
 class TheoryScoreBreakdown(BaseModel):
