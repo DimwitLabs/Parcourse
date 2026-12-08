@@ -33,8 +33,9 @@ export default function CheatsheetScreen() {
     if (!courseId) return;
     let ignore = false;
 
-    function load() {
-      apiFetch(`/courses/${courseId}/cheatsheet`, token)
+    // Only opening the page asks for a failed sheet again; the polls just watch.
+    function load(retry = false) {
+      apiFetch(`/courses/${courseId}/cheatsheet${retry ? "?retry=true" : ""}`, token)
         .then((data) => {
           if (ignore) return;
           const next = buildCheatsheet(data);
@@ -48,7 +49,7 @@ export default function CheatsheetScreen() {
         });
     }
 
-    load();
+    load(true);
     return () => {
       ignore = true;
       if (timer.current) window.clearTimeout(timer.current);

@@ -6,10 +6,13 @@ skipped must not take another section's points with it.
 import unittest
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from models.cheatsheet_cache import SheetStatus
 from schemas.course import CourseResponse
-from services.cheatsheet import _points_by_title, claim
+from models.cheatsheet_cache import CachedCheatsheet
+from models.course_cache import CachedCourse
+from services.cheatsheet import _points_by_title, claim, write, write_in_background
 
 
 def course(*titles):
@@ -111,8 +114,11 @@ class ClaimTests(unittest.TestCase):
         session = FakeSession(row(SheetStatus.pending, 30))
         self.assertTrue(claim(session, "c1"))
 
-    def test_a_sheet_that_failed_is_tried_again(self):
-        self.assertTrue(claim(FakeSession(row(SheetStatus.failed, 0)), "c1"))
+    def test_a_sheet_that_failed_is_tried_again_when_asked(self):
+        self.assertTrue(claim(FakeSession(row(SheetStatus.failed, 0)), "c1", retry=True))
+
+    def test_a_sheet_that_failed_is_not_tried_again_by_a_page_left_open(self):
+        self.assertFalse(claim(FakeSession(row(SheetStatus.failed, 0)), "c1"))
 
     def test_a_stored_time_without_a_zone_is_read_as_utc(self):
         stale = SimpleNamespace(
@@ -121,6 +127,63 @@ class ClaimTests(unittest.TestCase):
             sheet_json="",
         )
         self.assertTrue(claim(FakeSession(stale), "c1"))
+
+
+class WriteSession:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def get(self, model, _key):
+        return self.rows.get(model, SimpleNamespace())
+
+    def add(self, _row): pass
+    def commit(self): pass
+    def __enter__(self): return self
+    def __exit__(self, *_): pass
+
+
+class WriteTests(unittest.TestCase):
+    def setUp(self):
+        self.sheet = row(SheetStatus.pending, 0)
+        made = SimpleNamespace(user_id=1, created_at=1, course_json=course("First").model_dump_json())
+        self.session = WriteSession({CachedCheatsheet: self.sheet, CachedCourse: made})
+
+    def answering(self, answer, regenerated=False):
+        def model(**_):
+            if regenerated:
+                self.session.rows[CachedCourse] = SimpleNamespace(created_at=2)
+            return answer
+
+        return (
+            patch("services.cheatsheet.resolve", return_value=SimpleNamespace(model="m", credentials={})),
+            patch("services.cheatsheet.complete_json", side_effect=model),
+        )
+
+    def test_a_sheet_with_points_is_ready(self):
+        resolve, model = self.answering({"sections": [{"title": "First", "points": ["a1"]}]})
+        with resolve, model:
+            write(self.session, "c1", [])
+        self.assertIs(self.sheet.status, SheetStatus.ready)
+
+    def test_a_sheet_with_no_points_is_not_called_ready(self):
+        resolve, model = self.answering({"sections": []})
+        with resolve, model, self.assertRaises(ValueError):
+            write(self.session, "c1", [])
+        self.assertIs(self.sheet.status, SheetStatus.pending)
+
+    def test_a_write_the_course_outgrew_is_dropped(self):
+        resolve, model = self.answering({"sections": [{"title": "First", "points": ["a1"]}]}, regenerated=True)
+        with resolve, model:
+            write(self.session, "c1", [])
+        self.assertIs(self.sheet.status, SheetStatus.pending)
+
+    def test_it_only_says_failed_after_every_try(self):
+        resolve, model = self.answering({"sections": []})
+        with resolve, model as asked, patch("services.cheatsheet.Session", return_value=self.session), \
+             patch("services.cheatsheet.time.sleep"):
+            write_in_background("c1", [])
+        self.assertEqual(asked.call_count, 3)
+        self.assertIs(self.sheet.status, SheetStatus.failed)
 
 
 if __name__ == "__main__":
