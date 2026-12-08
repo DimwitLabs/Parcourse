@@ -11,7 +11,7 @@ Every course gets a one-page recap. It is written back over the transcript as th
 
 It is queued as soon as the course is saved and written in the background after the course page has opened, so it is usually ready by the time you want it. Until then the link to it shows a spinner.
 
-If writing it failed, opening the cheatsheet asks for it again.
+If writing it fails, it gets two more tries. After that, opening the course or the cheatsheet tries again.
 
 ## Saving It
 

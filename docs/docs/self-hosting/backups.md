@@ -37,7 +37,7 @@ If you point Parcourse at a database you host elsewhere, use your provider's bac
 ./scripts/restore.sh parcourse-20260907-030000.sql.gz
 ```
 
-It asks for confirmation first, because it replaces everything currently in the database. Restart the backend afterwards so it reconnects:
+It asks for confirmation first, because it replaces everything currently in the database. The dump loads next to your live database and is swapped in at the end, so a bad dump leaves your data alone. You need disk space for both copies while it runs. Restart the backend afterwards so it reconnects:
 
 ```bash
 docker compose restart backend

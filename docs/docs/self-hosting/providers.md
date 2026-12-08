@@ -40,6 +40,8 @@ Point the server URL at your Ollama instance and give it a model you have pulled
 
 vLLM and Xinference also ask for a server URL rather than a key.
 
+Only an admin can connect a provider that takes a server URL, since the backend calls whatever address is given. Set it as the instance connection and everyone can use it.
+
 ## Setting the Provider from the Environment
 
 An operator can give everyone on the instance the same AI without anyone opening Settings. Set these in `.env`:

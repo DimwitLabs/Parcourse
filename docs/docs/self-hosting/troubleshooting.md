@@ -55,6 +55,10 @@ If `ENCRYPTION_KEY` changed, every stored key became unreadable, because that is
 
 If `JWT_SECRET` changed, every issued token is invalid. Everyone signs in again, and that is the whole of it.
 
+## Too Many Wrong Passwords
+
+Ten wrong passwords in a row pause sign-in for that address for fifteen minutes. The right password won't work until then. Wait, or restart the backend to clear it.
+
 ## The Database Will Not Start After Upgrading
 
 The frontend never comes up and nothing looks wrong with it. Look at the database instead:
