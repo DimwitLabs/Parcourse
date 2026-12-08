@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     oidc_account_url: str = ""
     oidc_auto_provision: bool = False
     oidc_only: bool = False
+    oidc_trust_email: bool = False
     oidc_scopes: str = "openid email profile"
     ai_provider: str = ""
     ai_model: str = ""
@@ -171,6 +172,7 @@ OIDC_REDIRECT_URL = settings.oidc_redirect_url.strip()
 OIDC_ACCOUNT_URL = settings.oidc_account_url.strip().rstrip("/")
 OIDC_SCOPES = settings.oidc_scopes.strip()
 OIDC_AUTO_PROVISION = settings.oidc_auto_provision
+OIDC_TRUST_EMAIL = settings.oidc_trust_email
 OIDC_ONLY = _checked_oidc_only(settings.oidc_only, OIDC_ENABLED)
 # The app is served from the first allowed origin in every deployment the docs
 # describe, so that is the default rather than a fifth thing to set.

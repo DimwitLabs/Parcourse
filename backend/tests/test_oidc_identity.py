@@ -60,6 +60,10 @@ def only_way_in(only: bool):
     return mock.patch.object(identity, "OIDC_ONLY", only)
 
 
+def trusting_addresses(trusted: bool):
+    return mock.patch.object(identity, "OIDC_TRUST_EMAIL", trusted)
+
+
 class AnAccountAlreadyLinked(unittest.TestCase):
     def test_it_is_the_one_signed_in(self):
         session = a_session()
@@ -144,11 +148,16 @@ class AnAccountThatExistsButIsNotLinked(unittest.TestCase):
                 identity.resolve(self.session, claims(email_verified=False))
         self.assertIn("did not verify", str(caught.exception))
 
-    def test_an_unverified_address_claims_it_when_there_is_no_other_way_in(self):
-        """Nothing is at risk: every account on the instance arrived through
-        this provider, so there is no local password to take over."""
+    def test_being_the_only_way_in_does_not_excuse_an_unverified_address(self):
+        """The account an admin made by address is still somebody's, and an
+        unchecked address at the provider would hand it over."""
         with provisioning(True), only_way_in(True):
-            found = identity.resolve(self.session, claims(email_verified=False))
+            with self.assertRaises(OidcError):
+                identity.resolve(self.session, claims(email_verified=False))
+
+    def test_an_unverified_address_claims_it_once_the_operator_vouches_for_the_provider(self):
+        with provisioning(True), trusting_addresses(True):
+            found = identity.resolve(self.session, claims(email_verified=None))
         self.assertEqual(found.id, self.existing.id)
 
     def test_a_missing_verified_flag_does_not_either(self):

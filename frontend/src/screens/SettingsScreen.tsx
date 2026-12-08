@@ -16,7 +16,7 @@ type Tab = "learning-style" | "api-key" | "account";
 const TABS: Tab[] = ["learning-style", "api-key", "account"];
 
 export default function SettingsScreen() {
-  const { token, user, setUser } = useAuth();
+  const { token, user, setUser, setSession } = useAuth();
   const [params] = useSearchParams();
   const asked = params.get("tab") as Tab;
   const [tab, setTab] = useState<Tab>(TABS.includes(asked) ? asked : "learning-style");
@@ -47,14 +47,14 @@ export default function SettingsScreen() {
   async function savePassword({ current, password }: { current: string; password: string }) {
     setPasswordSaving(true);
     try {
-      await apiFetch("/auth/change-password", token, {
+      const fresh = await apiFetch("/auth/change-password", token, {
         method: "POST",
         body: JSON.stringify({
           password,
           current_password: hasPassword ? current : null,
         }),
       });
-      if (user) setUser({ ...user, has_password: true, must_change_password: false });
+      if (user) setSession(fresh.access_token, { ...user, has_password: true, must_change_password: false });
       toast(hasPassword ? "Password changed" : "Password set", "success");
     } catch (err) {
       toast(errMsg(err), "error");

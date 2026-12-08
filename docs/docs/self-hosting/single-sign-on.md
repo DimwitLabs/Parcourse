@@ -70,7 +70,7 @@ If you set some of these four and not others, nothing starts and you are told wh
 
 By default, the account has to exist in Parcourse already. Somebody signing in through your provider is matched to their existing account, and the two are linked from then on.
 
-The match is made on the email address, and only if your provider confirms that it has verified that address. If your provider does not verify addresses, Parcourse will not use one to match an existing account, because anyone who could set that address at the provider would then be able to sign in as its owner.
+The match is made on the email address, and only if your provider confirms that it has verified that address. If your provider does not verify addresses, Parcourse will not use one to match an existing account, because anyone who could set that address at the provider would then be able to sign in as its owner. Some providers, Entra ID among them, never say whether an address is verified. If people cannot choose their own address there, set `OIDC_TRUST_EMAIL=true` and the match is made anyway.
 
 ### Adding People
 

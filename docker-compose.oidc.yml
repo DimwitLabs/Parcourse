@@ -22,4 +22,5 @@ services:
       - OIDC_POST_LOGIN_URL=${OIDC_POST_LOGIN_URL:-}
       - OIDC_AUTO_PROVISION=${OIDC_AUTO_PROVISION:-false}
       - OIDC_ONLY=${OIDC_ONLY:-false}
+      - OIDC_TRUST_EMAIL=${OIDC_TRUST_EMAIL:-false}
       - OIDC_SCOPES=${OIDC_SCOPES:-openid email profile}

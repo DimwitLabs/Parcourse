@@ -41,7 +41,7 @@ async function fetchMe(token: string): Promise<UserInfo> {
   const res = await fetch(`${API_BASE_URL}/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!res.ok) throw new Error("invalid session");
+  if (!res.ok) throw Object.assign(new Error("invalid session"), { status: res.status });
   return res.json();
 }
 
@@ -55,16 +55,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("signed-out");
       return;
     }
+    let replaced = false;
     fetchMe(token)
       .then((me) => {
+        if (replaced) return;
         setUser(me);
         setStatus("signed-in");
       })
-      .catch(() => {
-        localStorage.removeItem(TOKEN_KEY);
+      .catch((err: { status?: number }) => {
+        if (replaced) return;
+        // Only a refusal ends the session: a restarting server says nothing about the token.
+        if (err.status === 401) localStorage.removeItem(TOKEN_KEY);
         setToken(null);
         setStatus("signed-out");
       });
+    return () => {
+      replaced = true;
+    };
   }, [token]);
 
   function setSession(newToken: string, newUser: UserInfo) {

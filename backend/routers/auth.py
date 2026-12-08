@@ -39,6 +39,17 @@ from services.connection import PROVIDED
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+_GUESSES = 10
+_GUESSES_WITHIN = timedelta(minutes=15)
+# Kept in memory, so it only holds for one process, and keyed on the address because callers behind a proxy share an IP.
+# The price: anyone who knows an address can pause its sign-in for 15 minutes, until the proxy passes on the caller's real IP.
+_failed: dict[str, list[datetime]] = {}
+
+
+def _recent_failures(email: str) -> list[datetime]:
+    cutoff = datetime.now(timezone.utc) - _GUESSES_WITHIN
+    return [at for at in _failed.get(email, []) if at > cutoff]
+
 
 @router.get("/setup-status", response_model=SetupStatusResponse)
 def setup_status(session: Session = Depends(get_session)) -> SetupStatusResponse:
@@ -76,7 +87,7 @@ def setup(body: SetupRequest, session: Session = Depends(get_session)) -> TokenR
     session.commit()
     session.refresh(admin)
     logger.info("[auth]: setup completed — admin=%s mode=%s", admin.email, body.mode)
-    return TokenResponse(access_token=create_token(admin.id, admin.role.value))
+    return TokenResponse(access_token=create_token(admin))
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -87,12 +98,23 @@ def login(body: LoginRequest, session: Session = Depends(get_session)) -> TokenR
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"This instance signs in through {OIDC_NAME}, so there is no password to use",
         )
+    failures = _recent_failures(body.email)
+    if len(failures) >= _GUESSES:
+        logger.warning("[auth]: too many failed sign-ins for email=%s", body.email)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many wrong passwords. Wait a few minutes and try again.",
+        )
     user = session.exec(select(User).where(User.email == body.email)).first()
     if user is None or not verify_password(body.password, user.hashed_password):
         logger.warning("[auth]: failed login attempt for email=%s", body.email)
+        if len(_failed) > 10000:
+            _failed.clear()
+        _failed[body.email] = [*failures, datetime.now(timezone.utc)]
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    _failed.pop(body.email, None)
     logger.info("[auth]: login success — user=%s role=%s", user.email, user.role.value)
-    return TokenResponse(access_token=create_token(user.id, user.role.value))
+    return TokenResponse(access_token=create_token(user))
 
 
 @router.get("/me", response_model=UserResponse)
@@ -100,12 +122,14 @@ def me(user: User = Depends(get_current_user)) -> UserResponse:
     return UserResponse(**user.model_dump(), has_password=user.hashed_password is not None)
 
 
-@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/change-password", response_model=TokenResponse)
 def change_password(
     body: ChangePasswordRequest,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
-) -> None:
+) -> TokenResponse:
+    """Every token issued under the old password stops working, so the caller
+    is handed one for the new."""
     logger.info("[auth]: password change requested for user_id=%s", user.id)
     if OIDC_ONLY:
         logger.warning("[auth]: password change refused, this instance is provider-only")
@@ -127,6 +151,7 @@ def change_password(
     session.add(user)
     session.commit()
     logger.info("[auth]: password changed for user_id=%s", user.id)
+    return TokenResponse(access_token=create_token(user))
 
 
 @router.get("/config", response_model=ConfigResponse)
@@ -214,4 +239,4 @@ def oidc_callback(
         return _back_to_app(error=str(exc))
 
     logger.info("[oidc]: signed in %s", user.email)
-    return _back_to_app(token=create_token(user.id, user.role.value))
+    return _back_to_app(token=create_token(user))

@@ -7,17 +7,17 @@ import { apiFetch, errMsg } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export default function ChangePasswordScreen() {
-  const { token, user, setUser, logout } = useAuth();
+  const { token, user, setSession, logout } = useAuth();
   const [busy, setBusy] = useState(false);
 
   async function submit({ current, password }: { current: string; password: string }) {
     setBusy(true);
     try {
-      await apiFetch("/auth/change-password", token, {
+      const fresh = await apiFetch("/auth/change-password", token, {
         method: "POST",
         body: JSON.stringify({ password, current_password: current }),
       });
-      if (user) setUser({ ...user, must_change_password: false, has_password: true });
+      if (user) setSession(fresh.access_token, { ...user, must_change_password: false, has_password: true });
       toast("Password updated", "success");
     } catch (err) {
       toast(errMsg(err), "error");

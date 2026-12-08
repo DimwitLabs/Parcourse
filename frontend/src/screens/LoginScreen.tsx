@@ -5,6 +5,7 @@ import ThemeSwitch from "../components/ThemeSwitch";
 import { toast } from "../components/Toast";
 import { errMsg } from "../lib/api";
 import { API_BASE_URL, stoodDown, useAuth } from "../lib/auth";
+import { leavingForProvider } from "../lib/oidcCallback";
 import { passwordsAllowed, providerButton, providerEnabled, providerName, providerOnly, ssoSettled, useSso } from "../lib/sso";
 
 export default function LoginScreen() {
@@ -32,7 +33,9 @@ export default function LoginScreen() {
   const handingOver = ssoIsTheWayIn && stoodDown() === false;
 
   useEffect(() => {
-    if (handingOver) window.location.assign(`${API_BASE_URL}/auth/oidc/start`);
+    if (!handingOver) return;
+    leavingForProvider();
+    window.location.assign(`${API_BASE_URL}/auth/oidc/start`);
   }, [handingOver]);
 
   // Nothing to decide until the provider has been asked about, and nothing to
@@ -85,6 +88,7 @@ export default function LoginScreen() {
             <a
               className={`button ${ssoIsTheWayIn ? "primary" : "secondary"} login-submit`}
               href={`${API_BASE_URL}/auth/oidc/start`}
+              onClick={leavingForProvider}
             >
               {providerButton(sso)}
             </a>

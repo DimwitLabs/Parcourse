@@ -1,5 +1,5 @@
+import hashlib
 import logging
-import uuid
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -37,10 +37,20 @@ _KEY = OctKey.import_key(JWT_SECRET)
 _CLAIMS = jwt.JWTClaimsRegistry()
 
 
-def create_token(user_id: uuid.UUID, role: str) -> str:
-    logger.info("[auth]: creating token for user %s with role %s", user_id, role)
+def password_mark(hashed_password: str | None) -> str:
+    """Changes whenever the password does, so a token can say which one it was issued under."""
+    return hashlib.sha256((hashed_password or "").encode()).hexdigest()[:16]
+
+
+def create_token(user) -> str:
+    logger.info("[auth]: creating token for user %s with role %s", user.id, user.role.value)
     expire = datetime.now(timezone.utc) + timedelta(hours=settings.jwt_expiry_hours)
-    payload = {"sub": str(user_id), "role": role, "exp": int(expire.timestamp())}
+    payload = {
+        "sub": str(user.id),
+        "role": user.role.value,
+        "exp": int(expire.timestamp()),
+        "pwd": password_mark(user.hashed_password),
+    }
     return jwt.encode({"alg": "HS256"}, payload, _KEY)
 
 
