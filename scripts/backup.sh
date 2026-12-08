@@ -8,10 +8,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 out="${1:-parcourse-$(date +%Y%m%d-%H%M%S).sql.gz}"
-user="${POSTGRES_USER:-parcourse}"
 
 # --clean --if-exists so restoring over a live database replaces what is
 # there rather than colliding with it.
-docker compose exec -T db pg_dump --clean --if-exists -U "$user" parcourse | gzip > "$out"
+docker compose exec -T db pg_dump --clean --if-exists -U parcourse parcourse | gzip > "$out"
 
 echo "Wrote $out ($(du -h "$out" | cut -f1))"
