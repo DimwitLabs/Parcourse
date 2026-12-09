@@ -39,10 +39,17 @@ export function useLoadingToast(waiting: boolean, message: string) {
 }
 
 function Note({ note }: { note: Note }) {
+  // The API ends a message this way when the AI connection is what needs fixing.
+  const fixedInSettings = note.type === "error" && note.message.endsWith("in Settings.");
   return (
     <div className={`toast toast-${note.type}`}>
       {note.type === "loading" && <span className="gen-pill-spinner" />}
       {note.message}
+      {fixedInSettings && (
+        <a className="toast-action" href="/settings?tab=api-key">
+          Open Settings
+        </a>
+      )}
       {note.type === "error" && (
         <button type="button" className="toast-close" aria-label="Dismiss" onClick={() => clear(note.id)}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">

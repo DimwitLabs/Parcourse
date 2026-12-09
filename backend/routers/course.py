@@ -27,7 +27,7 @@ from schemas.course import (
 )
 from schemas.transcript import Chapter, TranscriptSegment
 from services import cheatsheet
-from services.connection import NoConnectionError, failure_detail, resolve
+from services.connection import NoConnectionError, failure, resolve
 from services.course import generate
 from services.knowledge_graph import extract_and_merge, unlink_course
 from services.youtube import TranscriptBlocked, fetch_channel, fetch_video
@@ -112,9 +112,7 @@ def _generate_course(
         )
     except Exception as exc:
         logger.error("[course]: AI generation failed for video_id=%s: %s", body.video_id, exc)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=failure_detail(connection, exc)
-        ) from exc
+        raise HTTPException(*failure(connection, exc)) from exc
 
     segments = [s.model_dump() for s in body.segments]
     cached = CachedCourse(user_id=user.id, video_id=body.video_id, course_json=course.model_dump_json())
@@ -360,9 +358,7 @@ def regenerate_course(
         )
     except Exception as exc:
         logger.error("[course]: AI regeneration failed for course_id=%s: %s", course_id, exc)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=failure_detail(connection, exc)
-        ) from exc
+        raise HTTPException(*failure(connection, exc)) from exc
 
     # Answers, drafts and scores all point at questions this course no longer
     # asks, so none of them can be carried across.

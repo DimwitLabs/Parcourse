@@ -4151,6 +4151,12 @@ a.tip {
   }
 }
 
+.toast-action {
+  color: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 .toast-close {
   display: grid;
   place-items: center;

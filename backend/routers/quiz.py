@@ -15,7 +15,7 @@ from models.quiz_attempt import QuizAttempt
 from models.user import User
 from schemas.course import CourseResponse
 from schemas.quiz import QuizAttemptSummary, QuizResultResponse, QuizSubmitRequest
-from services.connection import NoConnectionError, failure_detail, resolve
+from services.connection import NoConnectionError, failure, resolve
 from services.knowledge_graph import extract_and_merge
 from services.quiz import score_submission
 
@@ -54,9 +54,7 @@ def score_quiz(
         result = score_submission(body.course_id, course, body.mcq_answers, body.theory_answers, connection.credentials, model)
     except Exception as exc:
         logger.error("[quiz]: AI scoring failed for course_id=%s: %s", body.course_id, exc)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=failure_detail(connection, exc)
-        ) from exc
+        raise HTTPException(*failure(connection, exc)) from exc
 
     logger.info("[quiz]: scored course_id=%s, score=%s/%s (%.1f%%)", body.course_id, result.total_score, result.max_score, result.percentage)
     attempt = QuizAttempt(

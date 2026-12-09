@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026-12-09
+
+### Security
+
+- **AI Errors:** When an AI request fails, you see a plain message. The provider's own error, which could show part of the instance's key to any member, now stays in the server log.
+
+### Fixed
+
+- **Rejected AI Keys:** If your key is rejected, the message says so and links to **Settings**. On a shared key, members are told to ask their admin or add their own.
+
 ## [1.10.0] - 2026-12-09
 
 ### Added

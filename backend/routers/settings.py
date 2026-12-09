@@ -1,8 +1,6 @@
 import logging
 import re
 
-import litellm
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
 
@@ -21,25 +19,13 @@ from schemas.settings import (
     ProviderResponse,
     TestConnectionResponse,
 )
-from services.connection import PROVIDED, NoConnectionError, deserialize, resolve, serialize
+from services.connection import PROVIDED, NoConnectionError, deserialize, readable_error, resolve, serialize
 from services.llm import complete_json, describe_json_mode
 from services.providers import PROVIDERS, qualify
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/settings", tags=["settings"])
-
-# Ordered: the first matching class wins, so narrower errors come first.
-_ERROR_MESSAGES: tuple[tuple[type[Exception], str], ...] = (
-    (litellm.AuthenticationError, "Those credentials were rejected. Check the key and try again."),
-    (litellm.NotFoundError, "{model} is not a model this provider offers. Check the model ID."),
-    (litellm.RateLimitError, "The provider is rate limiting this key. Try again shortly."),
-    (litellm.Timeout, "Could not reach the provider. Check the server URL and that it is running."),
-    (litellm.APIConnectionError, "Could not reach the provider. Check the server URL and that it is running."),
-    (litellm.ServiceUnavailableError, "The provider is unavailable right now. Try again shortly."),
-    (litellm.BadRequestError, "The provider rejected the request for {model}."),
-)
-
 
 @router.put("/profile", response_model=UserResponse)
 def update_profile(
@@ -257,9 +243,9 @@ def _credentials_for_test(
 def _readable_error(exc: Exception, model: str) -> str:
     """LiteLLM raises with the provider's whole JSON envelope attached, so the
     class says what went wrong and the envelope says why."""
-    for kind, message in _ERROR_MESSAGES:
-        if isinstance(exc, kind):
-            return message.format(model=model)
+    known = readable_error(exc, model)
+    if known:
+        return known
 
     match = re.search(r"[\'\"]message[\'\"]:\s*[\'\"](.+?)[\'\"][,}]", str(exc), re.S)
     if match:

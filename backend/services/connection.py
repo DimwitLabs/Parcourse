@@ -2,13 +2,14 @@
 stored as one encrypted JSON blob per row."""
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+import litellm
 from sqlmodel import Session
 
 from config import AI_API_BASE, AI_API_KEY, AI_MODEL, AI_PROVIDER
 from models.instance_config import INSTANCE_ID, InstanceConfig
-from models.user import User
+from models.user import User, UserRole
 from services.crypto import decrypt, encrypt
 from services.llm import Busy
 from services.providers import get, qualify
@@ -26,6 +27,8 @@ class Connection:
     model: str
     credentials: dict[str, str]
     provided: bool = False
+    # False for the instance's shared key in the hands of someone who is not an admin.
+    editable: bool = True
 
     @property
     def has_credentials(self) -> bool:
@@ -108,17 +111,41 @@ def resolve(session: Session, user: User) -> Connection:
     shared = deserialize(instance.default_connection if instance else None)
     if shared and shared.has_credentials:
         logger.info("[connection]: using instance connection, provider=%s model=%s", shared.provider, shared.model)
-        return shared
+        return replace(shared, editable=user.role == UserRole.admin)
 
     logger.error("[connection]: none configured for user %s", user.id)
     raise NoConnectionError("No AI provider configured. Add one in Settings.")
 
 
-def failure_detail(connection: Connection, exc: Exception) -> str:
-    """A provided connection's provider and model stay the operator's business,
-    and the provider's own error names both."""
+# Ordered: the first matching class wins, so narrower errors come first.
+_ERROR_MESSAGES: tuple[tuple[type[Exception], str], ...] = (
+    (litellm.AuthenticationError, "Those credentials were rejected. Check the key and try again."),
+    (litellm.NotFoundError, "{model} is not a model this provider offers. Check the model ID."),
+    (litellm.RateLimitError, "The provider is rate limiting this key. Try again shortly."),
+    (litellm.Timeout, "Could not reach the provider. Check the server URL and that it is running."),
+    (litellm.APIConnectionError, "Could not reach the provider. Check the server URL and that it is running."),
+    (litellm.ServiceUnavailableError, "The provider is unavailable right now. Try again shortly."),
+    (litellm.BadRequestError, "The provider rejected the request for {model}."),
+)
+
+
+def readable_error(exc: Exception, model: str) -> str | None:
+    for kind, message in _ERROR_MESSAGES:
+        if isinstance(exc, kind):
+            return message.format(model=model)
+    return None
+
+
+def failure(connection: Connection, exc: Exception) -> tuple[int, str]:
+    """The status and message for a failed AI call. The provider's own error names the
+    provider, the model and part of the key, so it goes to the log and never to the person.
+    412 is what the frontend reads as fixable in Settings."""
     if isinstance(exc, Busy):
-        return str(exc)
+        return 502, str(exc)
     if connection.provided:
-        return "The AI that comes with this instance didn't answer. Try again in a minute."
-    return f"AI provider request failed: {exc}"
+        return 502, "The AI that comes with this instance didn't answer. Try again in a minute."
+    if isinstance(exc, litellm.AuthenticationError):
+        if connection.editable:
+            return 412, "The AI key was rejected. Check it in Settings."
+        return 412, "This instance's AI key was rejected. Ask your admin to check it, or add your own in Settings."
+    return 502, readable_error(exc, connection.model) or "The AI provider didn't answer. Try again in a minute."

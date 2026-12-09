@@ -4,15 +4,18 @@ It is checked at startup, so every half-set shape has to refuse there, and it
 never names its provider or model to the people using it."""
 import os
 import unittest
+from dataclasses import replace
 from unittest import mock
 
 os.environ.setdefault("JWT_SECRET", "test-secret")
 os.environ.setdefault("ENCRYPTION_KEY", "Ml4v57Co5JT1bqiqQ5ybWBg5Iq1eRVCDhKTxF4ITsIE=")
 
+import litellm  # noqa: E402
+
 from models.instance_config import InstanceConfig, InstanceMode  # noqa: E402
 from models.user import User, UserRole  # noqa: E402
 from services import connection as connections  # noqa: E402
-from services.connection import Connection, failure_detail, from_environment, serialize  # noqa: E402
+from services.connection import Connection, failure, from_environment, serialize  # noqa: E402
 
 NONE_SET = {"api_key": "", "api_base": ""}
 
@@ -82,15 +85,37 @@ class ResolveTests(unittest.TestCase):
             self.assertEqual(connections.resolve(_session(default), _user()).model, "openai/gpt-4o")
 
 
-class FailureDetailTests(unittest.TestCase):
+class FailureTests(unittest.TestCase):
+    OWN = Connection("openai", "openai/gpt-4o", {"api_key": "k"})
+    REJECTED = litellm.AuthenticationError("Incorrect API key provided: sk-ab***yz", "openai", "gpt-4o")
+
     def test_a_provided_connection_never_names_its_provider_or_model(self):
-        detail = failure_detail(PROVIDED, RuntimeError("openrouter/openai/gpt-4o-mini: key limit reached"))
+        _, detail = failure(PROVIDED, RuntimeError("openrouter/openai/gpt-4o-mini: key limit reached"))
         self.assertNotIn("gpt", detail)
         self.assertNotIn("openrouter", detail)
 
-    def test_a_configured_connection_shows_the_providers_error(self):
-        own = Connection("openai", "openai/gpt-4o", {"api_key": "k"})
-        self.assertIn("quota", failure_detail(own, RuntimeError("quota exceeded")))
+    def test_the_providers_own_words_never_reach_the_person(self):
+        for exc in (self.REJECTED, RuntimeError("OpenAIException sk-ab***yz quota exceeded")):
+            _, detail = failure(self.OWN, exc)
+            self.assertNotIn("sk-", detail)
+            self.assertNotIn("OpenAI", detail)
+
+    def test_a_rejected_key_points_at_settings(self):
+        self.assertEqual(failure(self.OWN, self.REJECTED), (412, "The AI key was rejected. Check it in Settings."))
+
+    def test_a_rejected_shared_key_sends_a_member_to_their_admin(self):
+        status, detail = failure(replace(self.OWN, editable=False), self.REJECTED)
+        self.assertEqual(status, 412)
+        self.assertIn("Ask your admin", detail)
+
+    def test_a_rate_limit_is_not_something_settings_can_fix(self):
+        limited = litellm.RateLimitError("slow down", "openai", "gpt-4o")
+        self.assertEqual(failure(self.OWN, limited), (502, "The provider is rate limiting this key. Try again shortly."))
+
+    def test_only_an_admin_can_edit_the_shared_key(self):
+        default = serialize("openai", "gpt-4o", {"api_key": "sk-default"})
+        with mock.patch.object(connections, "PROVIDED", None):
+            self.assertFalse(connections.resolve(_session(default), _user()).editable)
 
 
 class SettingsTests(unittest.TestCase):
