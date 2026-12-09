@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#fbf9f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14150f" media="(prefers-color-scheme: dark)" />
@@ -39,8 +39,15 @@
         }
         function paint() {
           var theme = stored();
-          if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
+          var chosen = theme === "light" || theme === "dark";
+          if (chosen) document.documentElement.setAttribute("data-theme", theme);
           else document.documentElement.removeAttribute("data-theme");
+          var bars = { light: "#fbf9f5", dark: "#14150f" };
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++) {
+            var own = metas[i].media.indexOf("dark") === -1 ? "light" : "dark";
+            metas[i].content = bars[chosen ? theme : own];
+          }
         }
         paint();
         window.addEventListener("pageshow", paint);

@@ -2,6 +2,8 @@ export type Theme = "system" | "light" | "dark";
 
 export const THEME_KEY = "parcourse_theme";
 
+const BAR_COLOR = { light: "#fbf9f5", dark: "#14150f" };
+
 function sharedDomain(): string {
   return window.__PARCOURSE_CONFIG__?.themeDomain ?? "";
 }
@@ -47,6 +49,11 @@ export function storedTheme(): Theme {
 export function paintTheme(theme: Theme) {
   if (theme === "system") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", theme);
+  // Phone browsers colour their own bars from these tags, which otherwise only follow the system theme.
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    const own = meta.media.includes("dark") ? "dark" : "light";
+    meta.content = BAR_COLOR[theme === "system" ? own : theme];
+  });
 }
 
 export function applyTheme(theme: Theme) {

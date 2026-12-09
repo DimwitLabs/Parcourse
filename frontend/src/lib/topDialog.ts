@@ -4,6 +4,7 @@ let open: HTMLDialogElement[] = [];
 const watchers = new Set<() => void>();
 
 function changed() {
+  document.documentElement.classList.toggle("dimmed", open.length > 0);
   watchers.forEach((watch) => watch());
 }
 

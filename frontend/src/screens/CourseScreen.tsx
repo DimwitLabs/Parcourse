@@ -289,7 +289,8 @@ export default function CourseScreen() {
     playerApi().then((api) => {
       made = new api.Player(host, {
         videoId: course.video_id,
-        playerVars: { rel: 0, playsinline: 1, fs: 0 },
+        // iPhone can't put a div fullscreen, so YouTube's own button stays there.
+        playerVars: { rel: 0, playsinline: 1, fs: document.fullscreenEnabled ? 0 : 1 },
         events: {
           onReady: () => {
             const waiting = queuedStart.current;
@@ -515,12 +516,12 @@ export default function CourseScreen() {
               <div ref={playerHost} />
               {endedSection !== null && <div className="video-scrim" />}
             </div>
-            <button className="video-fs" onClick={toggleFullscreen} aria-label="Toggle fullscreen">
+            {document.fullscreenEnabled && <button className="video-fs" onClick={toggleFullscreen} aria-label="Toggle fullscreen">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" />
                 <line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" />
               </svg>
-            </button>
+            </button>}
 
           {endedSection !== null && course.sections[endedSection] && (
             <div
@@ -564,7 +565,7 @@ export default function CourseScreen() {
                 {isOpen && (
                   <div className="section-card-body">
                     <button className="button secondary" onClick={() => watchPart(i)}>
-                      ▶ Watch this part
+                      {"▶\uFE0E"} Watch this part
                     </button>
 
                     <div className="ai-card">

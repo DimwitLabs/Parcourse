@@ -31,7 +31,7 @@ const paper = EditorView.theme({
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": {
     fontFamily: "inherit",
-    fontSize: "0.86rem",
+    fontSize: "1rem",
     lineHeight: "1.7",
     padding: "1.35rem",
     overflow: "auto",
@@ -66,6 +66,13 @@ export function notesEditor(options: {
         EditorState.changeFilter.of((tr) => tr.newDoc.length <= options.longest),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) options.onEdit(update.state.doc.toString());
+          // A phone keyboard opening shrinks the editor, which can leave the caret below the fold.
+          if (update.geometryChanged && update.view.hasFocus) {
+            const view = update.view;
+            requestAnimationFrame(() =>
+              view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head) })
+            );
+          }
         }),
       ],
     }),

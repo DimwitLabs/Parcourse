@@ -36,6 +36,7 @@
   --color-dot-strong: light-dark(rgba(27, 28, 26, 0.38), rgba(230, 229, 223, 0.3));
   --color-dot-faint: light-dark(rgba(27, 28, 26, 0.05), rgba(230, 229, 223, 0.05));
   --color-scrim-modal: light-dark(rgba(27, 28, 26, 0.35), rgba(0, 0, 0, 0.6));
+  --color-paper-dimmed: light-dark(color-mix(in srgb, rgb(27 28 26) 35%, #fbf9f5), color-mix(in srgb, #000 60%, #14150f));
   --color-scrim-nav: light-dark(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.7));
   --line: light-dark(rgba(27, 28, 26, 0.08), rgba(230, 229, 223, 0.1));
   --color-deco-pink: light-dark(var(--color-tertiary-container), var(--color-tertiary));

@@ -3,10 +3,22 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Keeps a focused field clear of the bar iOS floats above its keyboard. */
+input,
+textarea {
+  scroll-margin-block: 6rem;
+}
+
 html,
 body,
 #root {
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 body {
@@ -64,6 +76,21 @@ body {
   position: sticky;
   top: 0;
   z-index: 10;
+  background: var(--color-paper);
+}
+
+/* iOS Safari colours its top bar from the sticky header's background-color, and a modal's backdrop
+   cannot reach under it. While a modal is open the header takes the dimmed colour, with the real
+   colour painted on top so the header itself looks unchanged. */
+html.dimmed .top-nav {
+  background: var(--color-paper-dimmed);
+}
+
+html.dimmed .top-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--color-paper);
 }
 
@@ -588,11 +615,13 @@ body {
 
 .login-page {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  /* Top and bottom leave room for the theme switch when a keyboard squeezes the page. */
+  padding: 4.5rem 2rem;
   text-align: center;
   position: relative;
 }
@@ -1090,6 +1119,12 @@ body {
 .video-stage:hover .video-fs,
 .video-fs:focus-visible {
   opacity: 1;
+}
+
+@media (hover: none) {
+  .video-fs {
+    opacity: 1;
+  }
 }
 
 .video-fs:hover {
@@ -3587,7 +3622,7 @@ body {
 .modal-textarea {
   min-height: 5rem;
   resize: vertical;
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 
 .modal-field .text-input.boxed {
@@ -4067,6 +4102,8 @@ a.tip {
   position: fixed;
   inset: auto auto 1.5rem 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
   margin: 0;
   padding: 0;
   border: none;
@@ -4102,11 +4139,23 @@ a.tip {
   white-space: nowrap;
 }
 
+@media (max-width: 640px) {
+  /* The on-screen keyboard covers anything fixed to the bottom. */
+  .toast-container {
+    inset: 1rem auto auto 50%;
+  }
+
+  .toast {
+    white-space: normal;
+    border-radius: var(--radius-lg);
+  }
+}
+
 .toast-close {
   display: grid;
   place-items: center;
-  margin: -0.35rem -0.9rem -0.35rem 0;
-  padding: 0.35rem;
+  margin: -0.75rem -1.3rem -0.75rem 0;
+  padding: 0.75rem;
   border: none;
   border-radius: var(--radius-full);
   background: none;
@@ -4443,6 +4492,14 @@ a.tip {
   text-align: left;
 }
 
+@media (max-width: 640px) {
+  /* A scrim stops at the edge of iOS Safari's bars and leaves a strip, so the drawer covers the screen. */
+  .mobile-nav-drawer {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 .mobile-nav-close {
   appearance: none;
   border: none;
@@ -4582,7 +4639,7 @@ a.tip {
 
 .custom-select-search {
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 1rem;
   padding: 0.5rem 0.65rem;
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -5856,6 +5913,10 @@ a.modal-field-hint {
   opacity: 0.45;
 }
 
+html:has(.notes-overlay, .mobile-nav) {
+  overflow: hidden;
+}
+
 .notes-overlay {
   position: fixed;
   inset: 0;
@@ -5907,7 +5968,6 @@ a.modal-field-hint {
 }
 
 .notes-editor-page .cm-scroller {
-  font-size: 1rem;
   padding: 0;
 }
 
@@ -6168,10 +6228,19 @@ a.modal-field-hint {
     transform: translateX(100%);
   }
 
+  /* Full screen: a strip of scrim above the sheet stops short of iOS Safari's status bar. */
+  /* Fills the strip between the sheet and the iOS keyboard, where the page would show through. */
+  .notes-overlay {
+    background: var(--color-surface-lowest);
+  }
+
+  .notes-backdrop {
+    display: none;
+  }
+
   .notes-sheet {
     width: 100%;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    margin-top: 3.5rem;
+    border-radius: 0;
   }
 
   .notes-sheet:focus-within .notes-actions {

@@ -20,9 +20,13 @@ export default function Modal({ label, onClose, locked = false, className = "", 
   // A layout effect so the cleanup runs while the dialog is still attached: closing it then hands focus back.
   useLayoutEffect(() => {
     const dialog = ref.current!;
-    dialog.showModal();
     dialogOpened(dialog);
+    // iOS Safari only re-tints its bars to the dimmed page if that is painted before the dialog opens.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => dialog.showModal());
+    });
     return () => {
+      cancelAnimationFrame(frame);
       dialogClosed(dialog);
       dialog.close();
     };
