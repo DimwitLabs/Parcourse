@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.10.0] - 2026-12-09
 
 ### Added
 
@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Courses Survive a Bad Question:** A broken question from the AI is dropped, where it used to fail the whole course. Asking for the same video in two tabs makes one course.
 - **Cheatsheets Try Again:** A failed sheet gets two more tries, then another when you open it. An empty sheet isn't shown as ready.
 - **Tidy Leaves a Good Graph Alone:** Concepts get short names, and Tidy only suggests a change when something is actually wrong.
+- **Phones:** The field you're typing in stays above the keyboard, and tapping one doesn't zoom the page on iPhone. Messages show at the top where the keyboard can't cover them. The menu and your notes fill the screen, and the video's fullscreen button shows on Android. iPhone uses YouTube's own. Choosing Light or Dark also colours the browser's own bars, and the notes editor keeps the line you're typing above the iPhone keyboard. The dimming behind a pop-up now reaches the top and bottom of the screen on iPhone.
 - A server restart doesn't sign you out.
 - Single sign-on keeps the video the extension handed over.
 - A failed request shows an error where quiz history and the notebook used to go blank.
