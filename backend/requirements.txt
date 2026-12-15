@@ -11,4 +11,4 @@ httpx==0.29.0
 cryptography==51.0.1
 email-validator==2.4.0
 yt-dlp==2026.12.6
-litellm==1.112.2
+litellm==1.113.3
