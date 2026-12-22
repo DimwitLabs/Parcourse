@@ -1,7 +1,7 @@
 fastapi==0.165.2
 uvicorn[standard]==0.55.0
 pydantic-settings==2.16.4
-sqlmodel==0.0.50
+sqlmodel==0.0.51
 alembic==1.20.1
 psycopg[binary]==3.3.9
 bcrypt==5.1.0
