@@ -4111,6 +4111,7 @@ a.tip {
   overflow: visible;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
   pointer-events: none;
   text-align: left;
@@ -4122,6 +4123,7 @@ a.tip {
 .toast-stack {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
 }
 
