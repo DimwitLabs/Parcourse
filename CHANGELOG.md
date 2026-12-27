@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.3] - 2026-12-27
+
+### Fixed
+
+- A short toast no longer stretches to the width of a longer one shown with it.
+
+### Changed
+
+- Dependencies updated: yt-dlp, which keeps YouTube transcripts working, plus FastAPI, Uvicorn, SQLModel, Authlib, psycopg and LiteLLM.
+
 ## [1.10.2] - 2026-12-09
 
 ### Changed
